@@ -29,20 +29,11 @@ The stock `gocsdk_8800` binary suffers from four chronic issues:
 
 ---
 
-## Target Binary & Checksum Verification
+## Compatibility
 
-> [!WARNING]
-> This patch targets **only** the exact `gocsdk_8800` binary (`Jul 22 2026 15:41:34` build) matching the size and hashes below. Always verify `md5sum /system/bin/gocsdk_8800` on your head unit before flashing!
-
-| Binary | Size (Bytes) | Build | MD5 | SHA-256 |
-| :--- | :---: | :---: | :--- | :--- |
-| **Original `gocsdk_8800`** | `1,463,516` | `Jul 22 2026` | `a8f4425e05de1c5d990aec1ba1d2baae` | `aa36265fdfd5154b4071e992b516151f0c91280dfd67578999fd70eb7c31bafa` |
-| **Patched `gocsdk_8800_patched`** | `1,463,516` | `Jul 22 2026` | `3eee08e060b15246ea736b58c404bd56` | `a42bc382a54865d2dbad78b0cd44de682bf5cdab76c60bfacb7296da73f1d8b5` |
-
-Check your head unit's current binary:
-```bash
-adb shell "ls -l /system/bin/gocsdk_8800 && md5sum /system/bin/gocsdk_8800"
-```
+* **Pre-Patched Binary (`bin/gocsdk_8800_patched`):** Built from the `Jul 22 2026` binary; works directly on **K2401 (`CM215` / Allwinner A133 / Android 10 `armeabi-v7a`)** head units using the `gocsdk_8800` Bluetooth daemon.
+* **Other Builds (2023 / 2025, etc.):** If your unit runs a different `gocsdk_8800` build date, back up your stock binary to `/data/local/tmp` first and either flash the pre-built `gocsdk_8800_patched` from [Releases](../../releases) **or** patch your own pulled file in-place using the universal `patch_gocsdk_8800.py` script (`--dry-run` / `--verify`).
+* *(Exact SHA-256 checksums for release binaries are automatically displayed by GitHub next to each asset on the [Releases](../../releases) page.)*
 
 ---
 
@@ -69,8 +60,7 @@ All patches are applied in-place without changing the ELF structure or file size
 ## Usage Options
 
 ### Option A: Use the Pre-Patched Binary
-A verified patched binary is included at:
-- `bin/gocsdk_8800_patched` (SHA-256: `a42bc382a54865d2dbad78b0cd44de682bf5cdab76c60bfacb7296da73f1d8b5`)
+A verified patched binary is included at `bin/gocsdk_8800_patched`.
 
 Verify it locally:
 ```bash
@@ -93,7 +83,7 @@ python patch_gocsdk_8800.py --verify ./gocsdk_8800_patched
 
 ### Will the Python Script Work for Everyone?
 * **Universal XREF + Signature Scanning:** `patch_gocsdk_8800.py` no longer relies on hardcoded offsets. It parses the ELF `.text` section, resolves Thumb-2 PC-relative string XREFs (`sbc_func`, `hfpConnect(%d)`, `disconnect_lastaddr_handle`, `handleAvConnectCfm`, `handleAvConnectInd`, `unpairBt`, `CUR SBC BITPOOL`), traces call targets, and verifies machine-code patterns dynamically.
-* **Verified Builds:** Tested across real **`Dec 19 2023` (GCC)**, **`Jul 7 2025` (Clang)**, and **`Jul 22 2026` (GCC)** `gocsdk_8800` binaries—reproducing the exact `Jul 22 2026` patched SHA-256 (`a42bc382a54865d2dbad78b0cd44de682bf5cdab76c60bfacb7296da73f1d8b5`) while failing closed on incompatible binaries (such as `gocsdk_xr829`).
+* **Verified Builds:** Tested across real **`Dec 19 2023` (GCC)**, **`Jul 7 2025` (Clang)**, and **`Jul 22 2026` (GCC)** `gocsdk_8800` binaries—reproducing the exact `Jul 22 2026` patched binary byte-for-byte while failing closed on incompatible binaries (such as `gocsdk_xr829`).
 * **Alternative:** Users can also back up their stock binary to `/data/local/tmp` and directly flash the pre-built `gocsdk_8800_patched` (`Jul 22 2026` build) from [Releases](../../releases).
 
 ---
@@ -141,11 +131,12 @@ adb shell "cp /data/local/tmp/gocsdk_8800 /system/bin/gocsdk_8800"
 adb shell "chmod 0755 /system/bin/gocsdk_8800 && chown root:shell /system/bin/gocsdk_8800 && chcon u:object_r:system_file:s0 /system/bin/gocsdk_8800"
 ```
 
-### 6. Verify On-Device Checksum and Reboot
+### 6. Verify Permissions and Reboot
+Confirm the file size and permissions (`-rwxr-xr-x`):
 ```bash
-adb shell "md5sum /system/bin/gocsdk_8800"
+adb shell "ls -l /system/bin/gocsdk_8800"
 ```
-Confirm the output is **`3eee08e060b15246ea736b58c404bd56`**, then reboot:
+Then reboot:
 ```bash
 adb reboot
 ```
@@ -184,6 +175,13 @@ D nwdbt : sbc_remote_caps bitpoop(2-->53) freq(44100) channels(2) bits(16)
   No. That is the **uncompressed decoded PCM stream rate** (`44100 Hz × 2 bytes × 2 channels = 176,400 bytes/s ≈ 1.41 Mbps`), not the compressed Bluetooth bitrate.
 - **Why does the log say `E nwdbt : blink_socket_pcm_open error: rate 44100 channel 2 bit 16`?**
   In the vendor binary, the word `error` is hardcoded in the debug format string (`"%s error: rate %d channel %d bit %d"`). It is harmless when opening at 44.1 kHz, 2 channels, 16-bit.
+
+---
+
+## Known Issues
+
+* **Zlink Background Android Auto Requests:** Even when Zlink is closed, it continues sending Android Auto connection requests to the phone in the background, though it does not actually connect.
+* **Very Rare Silent BT Audio:** On very rare occasions (observed ~2 times in 2 months), music audio may not play even though Bluetooth is connected; toggling Bluetooth or reopening the BT Music app resolves it.
 
 ---
 

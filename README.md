@@ -29,20 +29,11 @@ Orijinal `gocsdk_8800` ikilisinde aşağıdaki 4 kronik sorun bulunuyordu:
 
 ---
 
-## Hedef Dosya ve Uyumluluk (Checksum Doğrulaması)
+## Uyumluluk
 
-> [!WARNING]
-> Bu yama **yalnızca** aşağıda boyut ve hash değerleri birebir tutan `gocsdk_8800` (`Jul 22 2026 15:41:34` derlemesi) ikilisi içindir. Kuruluma başlamadan önce mutlaka cihazınızdaki mevcut `/system/bin/gocsdk_8800` dosyasının `md5sum` / `sha256sum` çıktısını kontrol edin!
-
-| Dosya | Boyut (Bayt) | Derleme | MD5 | SHA-256 |
-| :--- | :---: | :---: | :--- | :--- |
-| **Orijinal `gocsdk_8800`** | `1,463,516` | `Jul 22 2026` | `a8f4425e05de1c5d990aec1ba1d2baae` | `aa36265fdfd5154b4071e992b516151f0c91280dfd67578999fd70eb7c31bafa` |
-| **Yamalanmış `gocsdk_8800_patched`** | `1,463,516` | `Jul 22 2026` | `3eee08e060b15246ea736b58c404bd56` | `a42bc382a54865d2dbad78b0cd44de682bf5cdab76c60bfacb7296da73f1d8b5` |
-
-Cihazınızdaki dosyayı kontrol etmek için:
-```bash
-adb shell "ls -l /system/bin/gocsdk_8800 && md5sum /system/bin/gocsdk_8800"
-```
+* **Hazır Yamalı İkili (`bin/gocsdk_8800_patched`):** `Jul 22 2026` derlemesi tabanlıdır; `gocsdk_8800` Bluetooth servisini kullanan **K2401 (`CM215` / Allwinner A133 / Android 10 `armeabi-v7a`)** cihazlarda doğrudan çalışır.
+* **Diğer Derlemeler (2023 / 2025 vb.):** Cihazınızdaki `gocsdk_8800` farklı tarihli bir derleme ise, önce orijinal dosyanızı `/data/local/tmp` altına yedekleyip [Releases](../../releases) sayfasındaki hazır `gocsdk_8800_patched` dosyasını yükleyebilir **ya da** cihazınızdan çektiğiniz kendi dosyanızı evrensel `patch_gocsdk_8800.py` script'i ile (`--dry-run` / `--verify`) yerinde yamalayabilirsiniz.
+* *(Release dosyalarının tam SHA-256 doğrulama özetleri GitHub tarafından [Releases](../../releases) sayfasında dosya adlarının yanında otomatik olarak gösterilir.)*
 
 ---
 
@@ -69,8 +60,7 @@ Tüm yamalar dosya boyutunu değiştirmeden doğrudan yerinden (in-place) ARM Th
 ## Kullanım Seçenekleri
 
 ### Seçenek A: Hazır Yamalanmış İkiliyi Kullanma
-Repo içindeki hazır doğrulanmış dosyayı kullanabilirsiniz:
-- `bin/gocsdk_8800_patched` (SHA-256: `a42bc382a54865d2dbad78b0cd44de682bf5cdab76c60bfacb7296da73f1d8b5`)
+Repo içindeki hazır doğrulanmış dosyayı (`bin/gocsdk_8800_patched`) kullanabilirsiniz.
 
 Doğrulamak için:
 ```bash
@@ -93,7 +83,7 @@ python patch_gocsdk_8800.py --verify ./gocsdk_8800_patched
 
 ### Python Scripti Herkeste Aynı mı Çalışır?
 * **Evrensel XREF + İmza Tarama:** `patch_gocsdk_8800.py` artık sabit dosya adreslerine (ofsetlere) bağlı değildir. ELF `.text` bölümünü ayrıştırır, Thumb-2 PC-göreceli string XREF'lerini (`sbc_func`, `hfpConnect(%d)`, `disconnect_lastaddr_handle`, `handleAvConnectCfm`, `handleAvConnectInd`, `unpairBt`, `CUR SBC BITPOOL`), çağrı grafiğini ve makine kodu imzalarını otomatik çözerek yama noktalarını dinamik olarak bulur.
-* **Doğrulanmış Sürümler:** Script gerçek donanım ikilileri olan **`Dec 19 2023` (GCC)**, **`Jul 7 2025` (Clang)** ve **`Jul 22 2026` (GCC)** derlemelerinin tamamında test edilmiş; `Jul 22 2026` üzerinde birebir aynı SHA-256 çıktısını (`a42bc382a54865d2dbad78b0cd44de682bf5cdab76c60bfacb7296da73f1d8b5`) üretirken, uyumsuz ikililerde (ör. `gocsdk_xr829`) otomatik olarak durmuştur (**fail-closed**).
+* **Doğrulanmış Sürümler:** Script gerçek donanım ikilileri olan **`Dec 19 2023` (GCC)**, **`Jul 7 2025` (Clang)** ve **`Jul 22 2026` (GCC)** derlemelerinin tamamında test edilmiş; `Jul 22 2026` üzerinde resmi yamalı ikiliyi birebir yeniden üretirken, uyumsuz ikililerde (ör. `gocsdk_xr829`) otomatik olarak durmuştur (**fail-closed**).
 * **Alternatif:** Kendi dosyasını yamalamak istemeyenler, önce orijinal dosyalarını `/data/local/tmp` altına yedekleyip [Releases](../../releases) sayfasındaki hazır `gocsdk_8800_patched` (`Jul 22 2026` tabanlı) dosyasını da doğrudan yükleyebilirler.
 
 ---
@@ -141,11 +131,12 @@ adb shell "cp /data/local/tmp/gocsdk_8800 /system/bin/gocsdk_8800"
 adb shell "chmod 0755 /system/bin/gocsdk_8800 && chown root:shell /system/bin/gocsdk_8800 && chcon u:object_r:system_file:s0 /system/bin/gocsdk_8800"
 ```
 
-### 6. Cihaz Üzerinde Checksum Doğrulayıp Yeniden Başlatın
+### 6. Dosyayı Doğrulayıp Cihazı Yeniden Başlatın
+Dosyanın boyut ve izinlerini (`-rwxr-xr-x`) doğrulayın:
 ```bash
-adb shell "md5sum /system/bin/gocsdk_8800"
+adb shell "ls -l /system/bin/gocsdk_8800"
 ```
-Çıktının **`3eee08e060b15246ea736b58c404bd56`** olduğunu doğruladıktan sonra cihazı yeniden başlatın:
+Ardından cihazı yeniden başlatın:
 ```bash
 adb reboot
 ```
@@ -184,6 +175,13 @@ D nwdbt : sbc_remote_caps bitpoop(2-->53) freq(44100) channels(2) bits(16)
   Hayır. Bu değer sıkıştırılmış Bluetooth bitrate'i değil, SBC çözüldükten sonra ses motoruna akan **ham 44.1 kHz 16-bit Stereo PCM** akış hızıdır: `44100 × 2 bayt × 2 kanal = 176.400 bayt/sn` ($\approx 1.41\text{ Mbps}$).
 - **Logda neden `E nwdbt : blink_socket_pcm_open error: rate 44100 channel 2 bit 16` yazıyor?**
   İkili kod içinde bu satır gerçek bir hata değil, üreticinin sabit olarak `"%s error: rate %d channel %d bit %d"` biçiminde bıraktığı zararsız bir debug çıktısıdır.
+
+---
+
+## Bilinen Sorunlar
+
+* **Zlink Arka Plan Android Auto İsteği:** Zlink uygulaması kapalı olsa bile telefona arka planda Android Auto bağlantı isteği göndermeye devam eder, ancak otomatik bağlanmaz.
+* **Çok Nadir BT Müzik Sesi Gelmemesi:** Çok nadir durumlarda (yaklaşık 2 ayda 2 kez gözlemlendi) Bluetooth bağlı görünmesine rağmen müzik sesi gelmeyebilir; bağlantıyı kesip yeniden bağlamak veya BT Müzik uygulamasını tekrar açmak sorunu çözer.
 
 ---
 
