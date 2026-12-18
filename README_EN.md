@@ -77,18 +77,24 @@ Verify it locally:
 python patch_gocsdk_8800.py --verify bin/gocsdk_8800_patched
 ```
 
-### Option B: Patch Your Own Pulled Binary
-Pull `/system/bin/gocsdk_8800` from your device and run the patcher:
+### Option B: Patch Your Own Pulled Binary (Universal XREF Patcher)
+Pull your head unit's existing `gocsdk_8800` (2023, 2025, 2026, or similar builds) and patch it specifically for your binary with the universal script:
 
 ```bash
 adb pull /system/bin/gocsdk_8800 ./gocsdk_8800
+
+# Optional dry-run check (scans all patch sites without writing any output)
+python patch_gocsdk_8800.py --dry-run ./gocsdk_8800
+
+# Apply patches and verify output
 python patch_gocsdk_8800.py ./gocsdk_8800 ./gocsdk_8800_patched
+python patch_gocsdk_8800.py --verify ./gocsdk_8800_patched
 ```
-> The script fails closed if size, SHA-256, or any of the 11 byte patterns do not match. Pass `--force` only if you intentionally want to patch a variant where all 11 byte patterns still match at the same offsets.
 
 ### Will the Python Script Work for Everyone?
-* **On the same build (Yes, 100% identical):** Anyone whose `/system/bin/gocsdk_8800` is the `Jul 22 2026` build (`1,463,516` bytes, MD5: `a8f4425e05de1c5d990aec1ba1d2baae`) will get the exact same byte-for-byte patched output (`3eee08e060b15246ea736b58c404bd56`).
-* **On different builds (Fail-closed protection):** Other build dates (e.g., 2023/2024/2025) have shifted function offsets, so the script automatically aborts (`checksum/byte-pattern mismatch`) instead of corrupting the binary. Those users can back up their stock file to `/data/local/tmp` first and directly test the pre-built `gocsdk_8800_patched` from [Releases](../../releases) (rolling back with one command if needed).
+* **Universal XREF + Signature Scanning:** `patch_gocsdk_8800.py` no longer relies on hardcoded offsets. It parses the ELF `.text` section, resolves Thumb-2 PC-relative string XREFs (`sbc_func`, `hfpConnect(%d)`, `disconnect_lastaddr_handle`, `handleAvConnectCfm`, `handleAvConnectInd`, `unpairBt`, `CUR SBC BITPOOL`), traces call targets, and verifies machine-code patterns dynamically.
+* **Verified Builds:** Tested across real **`Dec 19 2023` (GCC)**, **`Jul 7 2025` (Clang)**, and **`Jul 22 2026` (GCC)** `gocsdk_8800` binaries—reproducing the exact `Jul 22 2026` patched SHA-256 (`a42bc382a54865d2dbad78b0cd44de682bf5cdab76c60bfacb7296da73f1d8b5`) while failing closed on incompatible binaries (such as `gocsdk_xr829`).
+* **Alternative:** Users can also back up their stock binary to `/data/local/tmp` and directly flash the pre-built `gocsdk_8800_patched` (`Jul 22 2026` build) from [Releases](../../releases).
 
 ---
 
@@ -101,6 +107,9 @@ python patch_gocsdk_8800.py ./gocsdk_8800 ./gocsdk_8800_patched
 Follow these steps to remount `/`, expand `/system` by **~35 MB** using `resize2fs`, and install safely:
 
 ### 1. Connect via ADB
+> [!TIP]
+> On K2401 head units, ADB over TCP port `5555` is generally left open by default. All you need to do is enable **USB Debugging** inside **Developer Options** on the head unit, connect both the head unit and your PC to the **same Wi-Fi network** (or mobile hotspot), and replace `<HEAD_UNIT_IP>` below with the head unit's IP address.
+
 ```bash
 adb connect <HEAD_UNIT_IP>:5555
 adb devices

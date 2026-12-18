@@ -77,18 +77,24 @@ Doğrulamak için:
 python patch_gocsdk_8800.py --verify bin/gocsdk_8800_patched
 ```
 
-### Seçenek B: Kendi Cihazınızdan Çektiğiniz Dosyayı Kendiniz Yamalama
-Güvenlik veya doğrulama amacıyla cihazınızdaki orijinal `gocsdk_8800` dosyasını çekip Python script'i ile kendiniz üretebilirsiniz:
+### Seçenek B: Kendi Cihazınızdan Çektiğiniz Dosyayı Kendiniz Yamalama (Evrensel XREF Patcher)
+Cihazınızdaki mevcut `gocsdk_8800` dosyasını (2023, 2025, 2026 veya benzeri derlemeler dahil) çekip evrensel Python script'i ile doğrudan kendi cihazınızın sürümüne özel olarak yamalayabilirsiniz:
 
 ```bash
 adb pull /system/bin/gocsdk_8800 ./gocsdk_8800
+
+# İsteğe bağlı ön kontrol (dosyayı yazmadan tüm noktaları tarar)
+python patch_gocsdk_8800.py --dry-run ./gocsdk_8800
+
+# Yamayı uygula ve sonucu doğrula
 python patch_gocsdk_8800.py ./gocsdk_8800 ./gocsdk_8800_patched
+python patch_gocsdk_8800.py --verify ./gocsdk_8800_patched
 ```
-> Script, dosya boyutu, SHA-256 ve 11 ofsette bulunan baytlar birebir eşleşmezse işlemi durdurur (**fail-closed**). Farklı bir sürümde sadece bayt desenlerini doğrulayarak yamalamak isterseniz `--force` bayrağı kullanılabilir.
 
 ### Python Scripti Herkeste Aynı mı Çalışır?
-* **Aynı derlemede (Evet, %100 aynı):** Cihazındaki `/system/bin/gocsdk_8800` dosyası `Jul 22 2026` derlemesi (`1,463,516` bayt, MD5: `a8f4425e05de1c5d990aec1ba1d2baae`) olan herkeste birebir aynı şekilde çalışır ve aynı çıktıyı (`3eee08e060b15246ea736b58c404bd56`) üretir.
-* **Farklı derlemelerde (Güvenli durdurma / Fail-closed):** Farklı tarihli (ör. 2023/2024/2025) `gocsdk_8800` sürümlerinde fonksiyon adresleri (ofsetler) kaydığı için script dosyayı bozmamak adına otomatik olarak durur (`checksum/byte-pattern mismatch`). Bu kullanıcılar kendi orijinal dosyalarını `/data/local/tmp` altına yedekledikten sonra [Releases](../../releases) sayfasındaki hazır `gocsdk_8800_patched` dosyasını doğrudan deneyebilir; sorun yaşarlarsa tek komutla kendi yedeklerine geri dönebilirler.
+* **Evrensel XREF + İmza Tarama:** `patch_gocsdk_8800.py` artık sabit dosya adreslerine (ofsetlere) bağlı değildir. ELF `.text` bölümünü ayrıştırır, Thumb-2 PC-göreceli string XREF'lerini (`sbc_func`, `hfpConnect(%d)`, `disconnect_lastaddr_handle`, `handleAvConnectCfm`, `handleAvConnectInd`, `unpairBt`, `CUR SBC BITPOOL`), çağrı grafiğini ve makine kodu imzalarını otomatik çözerek yama noktalarını dinamik olarak bulur.
+* **Doğrulanmış Sürümler:** Script gerçek donanım ikilileri olan **`Dec 19 2023` (GCC)**, **`Jul 7 2025` (Clang)** ve **`Jul 22 2026` (GCC)** derlemelerinin tamamında test edilmiş; `Jul 22 2026` üzerinde birebir aynı SHA-256 çıktısını (`a42bc382a54865d2dbad78b0cd44de682bf5cdab76c60bfacb7296da73f1d8b5`) üretirken, uyumsuz ikililerde (ör. `gocsdk_xr829`) otomatik olarak durmuştur (**fail-closed**).
+* **Alternatif:** Kendi dosyasını yamalamak istemeyenler, önce orijinal dosyalarını `/data/local/tmp` altına yedekleyip [Releases](../../releases) sayfasındaki hazır `gocsdk_8800_patched` (`Jul 22 2026` tabanlı) dosyasını da doğrudan yükleyebilirler.
 
 ---
 
@@ -101,7 +107,9 @@ python patch_gocsdk_8800.py ./gocsdk_8800 ./gocsdk_8800_patched
 Aşağıdaki adımlar hem kök bölümü yazılabilir hale getirir hem de `resize2fs` ile **~35 MB kalıcı boş alan** açarak kurulumu güvenle tamamlar:
 
 ### 1. Teybe ADB ile Bağlanın
-*(Teyp IP adresini kendi ağınıza göre değiştirin veya USB kablo ile bağlanın)*
+> [!TIP]
+> K2401 cihazlarda ağ üzerinden ADB portu (`5555`) genellikle fabrikasyon olarak açık bırakılmıştır. Tek yapmanız gereken teybin **Ayarlar → Geliştirici Seçenekleri** menüsünden **USB Hata Ayıklama** seçeneğini açmak, teybi bilgisayarınızla **aynı Wi-Fi ağına** (veya telefonun hotspot ağına) bağlamak ve teybin aldığı IP adresini aşağıdaki `<TEYP_IP>` yerine yazmaktır.
+
 ```bash
 adb connect <TEYP_IP>:5555
 adb devices
