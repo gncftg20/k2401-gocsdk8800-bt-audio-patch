@@ -2,7 +2,11 @@
 
 [🇹🇷 Türkçe](README.md) | [🇬🇧 English](README_EN.md)
 
-**Allwinner T507 / Nuoweida K2401 (Android 10)** araç multimedya ünitelerinde kullanılan `gocsdk_8800` (`BLINK_8800` / Realtek RTL8822CS, derleme: `Jul 22 2026 15:41:34`) Bluetooth servis ikilisi için **11 noktalı ARM Thumb-2 makine kodu yaması**, yeniden üretilebilir Python patch script'i ve adım adım ADB kurulum rehberi.
+**CM215 anakartlı Allwinner A133 (`sun50iw10p1` / `ceres-b3`) / Nuoweida K2401 (`K2401/K2401P/K2401M`, Android 10, `armeabi-v7a`)** araç multimedya ünitelerinde kullanılan `gocsdk_8800` (`BLINK_8800` / Realtek RTL8822CS, derleme: `Jul 22 2026 15:41:34`) Bluetooth servis ikilisi için **11 noktalı ARM Thumb-2 makine kodu yaması**, yeniden üretilebilir Python patch script'i ve adım adım ADB kurulum rehberi.
+
+> [!NOTE]
+> **Test Edilen Cihaz:** CM215 anakart / Allwinner A133 işlemcili **K2401** ünitesi (Türkiye'de **Cadence tek DIN multimedya** olarak satılan cihaz).
+> **AI Destekli Geliştirme:** Bu projedeki tersine mühendislik analizi, 11 noktalı makine kodu yaması, Python patch script'i ve dokümantasyon **yapay zeka (AI) destekli** olarak oluşturulmuş ve gerçek cihaz üzerinde test edilip doğrulanmıştır.
 
 ---
 
@@ -81,6 +85,10 @@ adb pull /system/bin/gocsdk_8800 ./gocsdk_8800
 python patch_gocsdk_8800.py ./gocsdk_8800 ./gocsdk_8800_patched
 ```
 > Script, dosya boyutu, SHA-256 ve 11 ofsette bulunan baytlar birebir eşleşmezse işlemi durdurur (**fail-closed**). Farklı bir sürümde sadece bayt desenlerini doğrulayarak yamalamak isterseniz `--force` bayrağı kullanılabilir.
+
+### Python Scripti Herkeste Aynı mı Çalışır?
+* **Aynı derlemede (Evet, %100 aynı):** Cihazındaki `/system/bin/gocsdk_8800` dosyası `Jul 22 2026` derlemesi (`1,463,516` bayt, MD5: `a8f4425e05de1c5d990aec1ba1d2baae`) olan herkeste birebir aynı şekilde çalışır ve aynı çıktıyı (`3eee08e060b15246ea736b58c404bd56`) üretir.
+* **Farklı derlemelerde (Güvenli durdurma / Fail-closed):** Farklı tarihli (ör. 2023/2024/2025) `gocsdk_8800` sürümlerinde fonksiyon adresleri (ofsetler) kaydığı için script dosyayı bozmamak adına otomatik olarak durur (`checksum/byte-pattern mismatch`). Bu kullanıcılar kendi orijinal dosyalarını `/data/local/tmp` altına yedekledikten sonra [Releases](../../releases) sayfasındaki hazır `gocsdk_8800_patched` dosyasını doğrudan deneyebilir; sorun yaşarlarsa tek komutla kendi yedeklerine geri dönebilirler.
 
 ---
 

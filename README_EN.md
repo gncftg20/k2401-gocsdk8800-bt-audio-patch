@@ -2,7 +2,11 @@
 
 [🇹🇷 Türkçe](README.md) | [🇬🇧 English](README_EN.md)
 
-An **11-point ARM Thumb-2 binary patch**, reproducible Python patcher, and step-by-step ADB installation guide for the `gocsdk_8800` (`BLINK_8800` / Realtek RTL8822CS, build: `Jul 22 2026 15:41:34`) Bluetooth daemon on **Allwinner T507 / Nuoweida K2401 (Android 10)** head units.
+An **11-point ARM Thumb-2 binary patch**, reproducible Python patcher, and step-by-step ADB installation guide for the `gocsdk_8800` (`BLINK_8800` / Realtek RTL8822CS, build: `Jul 22 2026 15:41:34`) Bluetooth daemon on **CM215 motherboard / Allwinner A133 (`sun50iw10p1` / `ceres-b3`) / Nuoweida K2401 (`K2401/K2401P/K2401M`, Android 10, `armeabi-v7a`)** head units.
+
+> [!NOTE]
+> **Tested Device:** CM215 motherboard / Allwinner A133 / K2401 head unit (sold in Turkey as a **Cadence single-DIN multimedia** unit).
+> **AI-Assisted Development:** The reverse-engineering analysis, 11-point ARM Thumb-2 binary patch, Python patcher script, and documentation were created with **AI assistance** and verified on real hardware.
 
 ---
 
@@ -81,6 +85,10 @@ adb pull /system/bin/gocsdk_8800 ./gocsdk_8800
 python patch_gocsdk_8800.py ./gocsdk_8800 ./gocsdk_8800_patched
 ```
 > The script fails closed if size, SHA-256, or any of the 11 byte patterns do not match. Pass `--force` only if you intentionally want to patch a variant where all 11 byte patterns still match at the same offsets.
+
+### Will the Python Script Work for Everyone?
+* **On the same build (Yes, 100% identical):** Anyone whose `/system/bin/gocsdk_8800` is the `Jul 22 2026` build (`1,463,516` bytes, MD5: `a8f4425e05de1c5d990aec1ba1d2baae`) will get the exact same byte-for-byte patched output (`3eee08e060b15246ea736b58c404bd56`).
+* **On different builds (Fail-closed protection):** Other build dates (e.g., 2023/2024/2025) have shifted function offsets, so the script automatically aborts (`checksum/byte-pattern mismatch`) instead of corrupting the binary. Those users can back up their stock file to `/data/local/tmp` first and directly test the pre-built `gocsdk_8800_patched` from [Releases](../../releases) (rolling back with one command if needed).
 
 ---
 
